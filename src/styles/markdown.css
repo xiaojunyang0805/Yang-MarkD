@@ -65,6 +65,25 @@
   margin: 1em 0;
 }
 
+/* Mermaid diagrams */
+.mermaid-diagram {
+  margin: 1.2em 0;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.mermaid-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.mermaid-error {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.8em;
+  color: #d9534f;
+  margin: -0.6em 0 1em;
+}
+
 /* Inline code */
 .inline-code {
   font-family: 'JetBrains Mono', monospace;

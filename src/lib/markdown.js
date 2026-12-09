@@ -92,6 +92,12 @@ renderer.blockquote = ({ tokens }) => {
 const WIDE_CHAR = /[ᄀ-ᅟ⺀-〾ぁ-㏿㐀-䶿一-鿿ꀀ-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦\u{1F300}-\u{1F64F}\u{1F900}-\u{1F9FF}\u{20000}-\u{3FFFD}]/u;
 
 renderer.code = ({ text, lang }) => {
+  if ((lang || '').trim().toLowerCase() === 'mermaid') {
+    // Placeholder shown as code until applyMermaid() swaps in the rendered SVG
+    const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return `<pre class="code-block mermaid-src" data-lang="mermaid"><code>${escaped}</code></pre>\n`;
+  }
+
   const hasBoxDrawing = /[\u2500-\u257F\u2580-\u259F\u2190-\u21FF\u25A0-\u25FF]/.test(text);
 
   if (hasBoxDrawing) {

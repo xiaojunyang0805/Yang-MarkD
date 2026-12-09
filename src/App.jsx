@@ -5,6 +5,7 @@ import ContentView from './components/ContentView';
 import DropOverlay from './components/DropOverlay';
 import { useFileHandler } from './hooks/useFileHandler';
 import { renderMarkdown, setBaseDir, applyLocalImages } from './lib/markdown';
+import { applyMermaid, renderMermaid } from './lib/mermaid';
 import { extractHeadings, wordCount } from './lib/utils';
 import { SAMPLE_MD } from './sample';
 
@@ -18,6 +19,8 @@ export default function App() {
   const [baseDir, setBaseDirState] = useState('');
   // filePath -> blob URL ('' when the file could not be read)
   const [imageCache, setImageCache] = useState({});
+  // mermaidKey(theme, source) -> { svg } | { error }
+  const [mermaidCache, setMermaidCache] = useState({});
   const contentRef = useRef(null);
 
   const headings = extractHeadings(markdown);
@@ -25,9 +28,15 @@ export default function App() {
   // Local image URLs are baked into the HTML string so that re-renders
   // (font size, TOC toggle, theme) which reset innerHTML keep the images.
   const baseHtml = useMemo(() => renderMarkdown(markdown), [markdown, baseDir]);
-  const { html: renderedHtml, missing: missingImages } = useMemo(
+  const { html: imagedHtml, missing: missingImages } = useMemo(
     () => applyLocalImages(baseHtml, baseDir, imageCache),
     [baseHtml, baseDir, imageCache]
+  );
+  // Mermaid SVGs are inserted after DOMPurify (which would strip their <style>
+  // and <foreignObject>); mermaid's securityLevel 'strict' sanitizes them itself.
+  const { html: renderedHtml, missing: missingDiagrams } = useMemo(
+    () => applyMermaid(imagedHtml, theme, mermaidCache),
+    [imagedHtml, theme, mermaidCache]
   );
 
   const onFileLoaded = useCallback((content, name, filePath) => {
@@ -151,6 +160,28 @@ export default function App() {
       });
     };
   }, [baseDir]);
+
+  // Render mermaid diagrams that are not in the cache yet (one at a time)
+  const missingDiagramsKey = missingDiagrams.join('\u0000');
+  useEffect(() => {
+    if (missingDiagrams.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      for (const key of missingDiagrams) {
+        const result = await renderMermaid(key);
+        setMermaidCache((prev) => (key in prev ? prev : { ...prev, [key]: result }));
+        // Stop if the document or theme changed; the new run renders what it needs
+        if (cancelled) return;
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingDiagramsKey]);
+
+  // Drop cached diagrams when a different file is opened
+  useEffect(() => {
+    setMermaidCache({});
+  }, [fileName]);
 
   const scrollToHeading = (id) => {
     const el = contentRef.current?.querySelector(`[data-heading-id="${id}"]`);

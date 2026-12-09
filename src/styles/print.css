@@ -54,6 +54,7 @@
   .code-block,
   .md-blockquote,
   .table-wrap,
+  .mermaid-diagram,
   .md-image {
     page-break-inside: avoid;
   }
